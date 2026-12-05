@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-StateFence v0.1.3-recovery.3 — Offline State-Transition, Revision-Fencing & Idempotency Trace Validator
+StateFence v0.1.3-recovery.4 — Offline State-Transition, Revision-Fencing & Idempotency Trace Validator
 Zero external dependencies (Python 3.9+ standard library only).
 
 Recovery candidate 2026-12-04: reconstructed from v0.1.2 and R5 notes; not the locked original.
@@ -20,6 +20,7 @@ Historical revision v0.1.2 (2026-12-03) — Resolves R3 Cross-AI Audit Findings 
 from __future__ import annotations
 
 import argparse
+import errno
 import hashlib
 import json
 import os
@@ -780,7 +781,7 @@ def evaluate_trace(
     verdict = "PASS" if not findings else "FAIL"
     return {
         "tool": "StateFence",
-        "version": "0.1.3-recovery.3",
+        "version": "0.1.3-recovery.4",
         "policy_version": policy["policy_version"],
         "policy_sha256": policy_hash,
         "events_sha256": events_hash,
@@ -896,17 +897,25 @@ def _write_output_atomic(out_path: Path, rendered: str, force: bool,
         else:
             try:
                 os.link(tmp_path, out_path)
-                _fsync_dir(parent)
             except FileExistsError as exc:
                 raise InputValidationError(
                     f"Refusing to overwrite existing output file {out_path} (use --force to allow)"
                 ) from exc
-            except OSError:
-                # L2: Fallback when filesystem does not support hard links (e.g. FAT32/exFAT/SMB)
-                tmp_path.unlink(missing_ok=True)
-                _refuse_input_alias(out_path, input_paths)
-                sys.stderr.write("WARNING: Non-atomic output fallback; a crash may leave a partial report.\n")
-                _write_exclusive_direct(out_path, rendered)
+            except AttributeError:
+                # Some Python builds (e.g. Android/Termux) do not expose os.link.
+                pass
+            except OSError as exc:
+                # Fall back only for unsupported/denied hard links; do not hide I/O failures.
+                if exc.errno not in (errno.EPERM, errno.EACCES, errno.ENOSYS, errno.EXDEV,
+                                     getattr(errno, "ENOTSUP", -1), getattr(errno, "EOPNOTSUPP", -1)):
+                    raise
+            else:
+                _fsync_dir(parent)
+                return
+            tmp_path.unlink(missing_ok=True)
+            _refuse_input_alias(out_path, input_paths)
+            sys.stderr.write("WARNING: Non-atomic output fallback; a crash may leave a partial report.\n")
+            _write_exclusive_direct(out_path, rendered)
     finally:
         if created:
             tmp_path.unlink(missing_ok=True)
@@ -915,7 +924,7 @@ def _write_output_atomic(out_path: Path, rendered: str, force: bool,
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         prog="statefence",
-        description="StateFence v0.1.3-recovery.3 — Offline state-transition, revision-fencing & idempotency validator",
+        description="StateFence v0.1.3-recovery.4 — Offline state-transition, revision-fencing & idempotency validator",
         exit_on_error=False,
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="Exit 0: clean; 1: findings; 2: invalid input/I/O. Without hard links, non-atomic output fallback can leave a partial file after a crash.",

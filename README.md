@@ -1,12 +1,12 @@
 # StateFence
 
-**Version: 0.1.3-recovery.3 (audited recovery candidate). Not the original locked R5 artifact.**
+**Version: 0.1.3-recovery.4 (R9 compatibility candidate based on independently reviewed R8). Not the original locked R5 artifact.**
 
 Offline, standard-library Python checker for JSONL event histories against JSON transition policies. Detects recorded ordering, revision, approval and idempotency violations. It is an observer, not an enforcement mechanism. A PASS means no implemented finding fired on the supplied history and policy; it does not establish authenticity, completeness, actual concurrency safety, policy adequacy or prevention of external changes. Terminal behavior is defined by permitted transitions, not a separate terminal-state guarantee.
 
 ## Run locally
 
-Use Python 3.13 (tested 3.13.5 on Linux). Python 3.9 grammar parsed only. R7 was independently tested on Linux/Python 3.12.3; R8 was independently reviewed on Linux/Python 3.12.3, with 23/23 core tests passed, 5/5 experimental hybrid tests passed, and 12/12 injected mutations detected. A separate documented Python 3.13.5 run produced identical counts but has not been independently reproduced. Other platforms have not been run. No third-party dependencies needed.
+Use Python 3.13 (tested 3.13.5 on Linux). Python 3.9 grammar parsed only. R7 was independently tested on Linux/Python 3.12.3; R8 was independently reviewed on Linux/Python 3.12.3, with 23/23 core tests passed, 5/5 experimental hybrid tests passed, and 12/12 injected mutations detected. A separate documented Python 3.13.5 run produced identical counts but has not been independently reproduced. Published R8 passed Linux GitHub CI on Python 3.12.3 and 3.13.5; Android/Termux Python 3.13.13 reported 19/23 and a missing os.link API. R9 addresses that output compatibility defect; native Termux verification is pending. No third-party dependencies needed.
 
 ```
 python statefence.py check --policy examples/policy.json --events examples/clean.jsonl
