@@ -1,0 +1,48 @@
+{
+  "policy_version": "1.0.0",
+  "initial_state": "DRAFT",
+  "initial_revision": 0,
+  "states": [
+    "DRAFT",
+    "PENDING_APPROVAL",
+    "APPROVED",
+    "EXECUTED",
+    "CANCELLED"
+  ],
+  "immutable_payload_fields": [
+    "amount_cents",
+    "currency",
+    "recipient"
+  ],
+  "require_initial_state": true,
+  "transitions": [
+    {
+      "operation": "submit",
+      "from": "DRAFT",
+      "to": "PENDING_APPROVAL",
+      "requires_approval": false,
+      "requires_idempotency": true
+    },
+    {
+      "operation": "reopen",
+      "from": "PENDING_APPROVAL",
+      "to": "DRAFT",
+      "requires_approval": false,
+      "requires_idempotency": false
+    },
+    {
+      "operation": "approve",
+      "from": "PENDING_APPROVAL",
+      "to": "APPROVED",
+      "requires_approval": true,
+      "requires_idempotency": true
+    },
+    {
+      "operation": "execute",
+      "from": "APPROVED",
+      "to": "EXECUTED",
+      "requires_approval": false,
+      "requires_idempotency": true
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+name: StateFence CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.12.3', '3.13.5']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python --version
+      - run: python -m py_compile statefence.py test_statefence.py
+      - run: python -m unittest -v test_statefence.py
+      - name: CLI exit-code checks
+        shell: bash
+        run: |
+          python statefence.py check --policy examples/policy.json --events examples/clean.jsonl
+          rc=0
+          python statefence.py check --policy examples/policy.json --events examples/stale.jsonl || rc=$?
+          test "$rc" -eq 1
+          rc=0
+          python statefence.py check --policy examples/policy.json --events examples/missing.jsonl || rc=$?
+          test "$rc" -eq 2
